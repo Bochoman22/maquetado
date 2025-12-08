@@ -12,7 +12,6 @@
     .title-header { font-size:26px; font-weight:bold; margin-bottom:20px; color:#0b5ed7; }
     .btn-azul { background:#007bff; color:#fff; border:none; }
     .btn-cancelar { background:#6c757d; color:#fff; border:none; }
-    /* Banner azul grande (como la imagen que mostraste) */
     .big-banner {
       background:#0b63ff;
       color:#fff;
@@ -24,7 +23,6 @@
       font-size:18px;
       margin-bottom:24px;
     }
-    /* Responsivo: reducir tamaño en pantallas pequeñas */
     @media (max-width:768px){
       .big-banner{ font-size:16px; padding:14px; border-radius:10px; }
     }
@@ -32,6 +30,7 @@
 </head>
 <body>
   @include('partials.theme-toggle')
+
 <div class="container mt-4 mb-5">
 
   <!-- Banner azul grande centrado -->
@@ -84,8 +83,8 @@
           <label class="form-label fw-bold">Tipo</label>
           <select name="tipo" class="form-select">
             <option value="">--</option>
-            <option value="Caligrafia" {{ old('tipo') == 'Caligrafia' ? 'selected' : '' }}>Caligrafía</option>
-            <option value="Ortografia" {{ old('tipo') == 'Ortografia' ? 'selected' : '' }}>Ortografía</option>
+            <option value="Caligrafia"   {{ old('tipo') == 'Caligrafia' ? 'selected' : '' }}>Caligrafía</option>
+            <option value="Ortografia"   {{ old('tipo') == 'Ortografia' ? 'selected' : '' }}>Ortografía</option>
             <option value="Investigacion" {{ old('tipo') == 'Investigacion' ? 'selected' : '' }}>Investigación</option>
           </select>
         </div>
@@ -124,8 +123,12 @@
       <h5 class="fw-bold text-primary">Enlaces (opcional)</h5>
       <div id="enlaces-wrapper">
         <div class="row enlace-row mb-2">
-          <div class="col-md-4"><input type="text" name="enlaces[0][titulo]" class="form-control" placeholder="Título del enlace"></div>
-          <div class="col-md-5"><input type="url" name="enlaces[0][url]" class="form-control" placeholder="https://..."></div>
+          <div class="col-md-4">
+            <input type="text" name="enlaces[0][titulo]" class="form-control" placeholder="Título del enlace">
+          </div>
+          <div class="col-md-5">
+            <input type="url" name="enlaces[0][url]" class="form-control" placeholder="https://...">
+          </div>
           <div class="col-md-3">
             <select name="enlaces[0][tipo_enlace]" class="form-select">
               <option value="Documento">Documento</option>
@@ -137,7 +140,9 @@
         </div>
       </div>
 
-      <button type="button" class="btn btn-link text-primary mb-3" id="agregar-enlace">+ Agregar otro enlace</button>
+      <button type="button" class="btn btn-link text-primary mb-3" id="agregar-enlace">
+        + Agregar otro enlace
+      </button>
 
       <div class="d-flex justify-content-end mt-4">
         <a href="{{ route('ejercicios.index') }}" class="btn btn-cancelar me-3">Cancelar</a>
@@ -154,8 +159,12 @@ document.getElementById('agregar-enlace').addEventListener('click', () => {
     const row = document.createElement('div');
     row.classList.add('row','enlace-row','mb-2');
     row.innerHTML = `
-      <div class="col-md-4"><input type="text" name="enlaces[${indexEnlace}][titulo]" class="form-control" placeholder="Título del enlace"></div>
-      <div class="col-md-5"><input type="url" name="enlaces[${indexEnlace}][url]" class="form-control" placeholder="https://..."></div>
+      <div class="col-md-4">
+        <input type="text" name="enlaces[${indexEnlace}][titulo]" class="form-control" placeholder="Título del enlace">
+      </div>
+      <div class="col-md-5">
+        <input type="url" name="enlaces[${indexEnlace}][url]" class="form-control" placeholder="https://...">
+      </div>
       <div class="col-md-3">
         <select name="enlaces[${indexEnlace}][tipo_enlace]" class="form-select">
           <option value="Documento">Documento</option>

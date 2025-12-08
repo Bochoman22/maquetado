@@ -215,7 +215,6 @@ html, body {
             </a>
             <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="trabajosDropdown">
               <li><a class="dropdown-item" href="{{ url('/ejercicios/crear') }}">Crear trabajo</a></li>
-              <li><a class="dropdown-item" href="{{ url('/ejercicios/calificar') }}">Calificar trabajo</a></li>
             </ul>
           </li>
 
@@ -225,7 +224,6 @@ html, body {
             </a>
             <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="tareasDropdown">
               <li><a class="dropdown-item" href="{{ url('/tareas/crear') }}">Crear tarea</a></li>
-              <li><a class="dropdown-item" href="{{ url('/tareas/calificar') }}">Calificar tarea</a></li>
             </ul>
           </li>
 
@@ -235,7 +233,6 @@ html, body {
             </a>
             <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="examenesDropdown">
               <li><a class="dropdown-item" href="{{ url('/examenes/crear') }}">Crear examen</a></li>
-              <li><a class="dropdown-item" href="{{ url('/examenes/calificar') }}">Calificar examen</a></li>
             </ul>
           </li>
 
@@ -266,7 +263,7 @@ html, body {
               {{ auth()->check() ? auth()->user()->name : 'Perfil' }}
             </a>
             <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="perfilDropdown">
-              <li><a class="dropdown-item" href="{{ route('perfil.edit') }}"><i class="bi bi-gear me-2"></i>salir</a></li>
+              <li><a class="dropdown-item" href="{{ route('login') }}"><i class="bi bi-gear me-2"></i>salir</a></li>
               <li>
                 </a>
               </li>

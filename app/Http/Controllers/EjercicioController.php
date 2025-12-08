@@ -11,6 +11,7 @@ use App\Models\Grupo;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Auth;
 use Carbon\Carbon;
 
 class EjercicioController extends Controller
@@ -23,8 +24,20 @@ class EjercicioController extends Controller
 
     public function create()
     {
-        $usuarios = Usuario::orderBy('nombre')->get();
+        $usuarioLogueado = Auth::user();
+
+        // Si hay usuario logueado y es profesor (id_rol = 2), solo usamos a ese usuario.
+        // Si es admin u otro rol, cargamos todos los profesores (id_rol = 2).
+        if ($usuarioLogueado && $usuarioLogueado->id_rol == 2) {
+            $usuarios = collect([$usuarioLogueado]);
+        } else {
+            $usuarios = Usuario::where('id_rol', 2)   // <-- AQUÍ USAMOS id_rol
+                               ->orderBy('nombre')
+                               ->get();
+        }
+
         $grupos = Grupo::orderBy('nombre_grupo')->get();
+
         return view('ejercicios.create_ejercicio', compact('usuarios','grupos'));
     }
 
@@ -105,17 +118,35 @@ class EjercicioController extends Controller
 
     public function show($id)
     {
-        $ejercicio = Ejercicio::with(['archivos','enlaces','profesor','grupo'])->where('id_ejercicio',$id)->firstOrFail();
+        $ejercicio = Ejercicio::with(['archivos','enlaces','profesor','grupo'])
+            ->where('id_ejercicio',$id)
+            ->firstOrFail();
+
         return view('ejercicios.show_ejercicio', compact('ejercicio'));
     }
 
     public function edit($id)
     {
         $ejercicio = Ejercicio::where('id_ejercicio',$id)->firstOrFail();
-        $usuarios = Usuario::orderBy('nombre')->get();
+
+        $usuarioLogueado = Auth::user();
+
+        // Misma lógica que en create():
+        // - Si es profesor (id_rol = 2), solo él en la colección.
+        // - Si no, lista de todos los profesores (id_rol = 2).
+        if ($usuarioLogueado && $usuarioLogueado->id_rol == 2) {
+            $usuarios = collect([$usuarioLogueado]);
+        } else {
+            $usuarios = Usuario::where('id_rol', 2)   // <-- AQUÍ TAMBIÉN
+                               ->orderBy('nombre')
+                               ->get();
+        }
+
         $grupos = Grupo::orderBy('nombre_grupo')->get();
         $archivos = ArchivoEjercicio::where('id_ejercicio',$id)->get();
-        $enlaces = EnlaceRecurso::where('tipo_recurso','Ejercicio')->where('id_recurso',$id)->get();
+        $enlaces = EnlaceRecurso::where('tipo_recurso','Ejercicio')
+            ->where('id_recurso',$id)
+            ->get();
 
         return view('ejercicios.editar_ejercicio', compact('ejercicio','usuarios','grupos','archivos','enlaces'));
     }
@@ -242,11 +273,34 @@ class EjercicioController extends Controller
         }
 
         // eliminar enlaces
-        EnlaceRecurso::where('tipo_recurso','Ejercicio')->where('id_recurso',$id)->delete();
+        EnlaceRecurso::where('tipo_recurso','Ejercicio')
+            ->where('id_recurso',$id)
+            ->delete();
 
         $ejercicio->delete();
 
         return redirect()->route('ejercicios.index')->with('success','Ejercicio eliminado.');
+    }
+
+    /**
+     * Ver / descargar un archivo individual del ejercicio
+     */
+    public function archivo($ejercicioId, $archivoId)
+    {
+        $archivo = ArchivoEjercicio::where('id_archivo', $archivoId)
+            ->where('id_ejercicio', $ejercicioId)
+            ->firstOrFail();
+
+        $ruta = $archivo->ruta_archivo; // por ejemplo: "ejercicios/5/mi_pdf.pdf"
+        $path = Storage::disk('public')->path($ruta);
+
+        if (!file_exists($path)) {
+            abort(404, 'El archivo no existe en el servidor');
+        }
+
+        return response()->file($path);
+        // Si quieres forzar descarga:
+        // return response()->download($path, $archivo->nombre_archivo);
     }
 
     /**
@@ -259,12 +313,10 @@ class EjercicioController extends Controller
                                       ->where('id_ejercicio', $ejercicioId)
                                       ->firstOrFail();
 
-            // Eliminar archivo físico del disco 'public'
             if (Storage::disk('public')->exists($archivo->ruta_archivo)) {
                 Storage::disk('public')->delete($archivo->ruta_archivo);
             }
 
-            // Eliminar registro de la base de datos
             $archivo->delete();
 
             return redirect()->back()->with('success', 'Archivo eliminado correctamente.');

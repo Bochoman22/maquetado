@@ -12,8 +12,7 @@ use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Auth\ResetPasswordController;
 use App\Http\Controllers\BackupController;
-
-
+use App\Http\Controllers\EntregaExamenController; 
 
 // ------------------- PÁGINAS PRINCIPALES -------------------
 
@@ -66,7 +65,6 @@ Route::delete('/usuario/{id}', [UsuarioController::class, 'eliminar'])->name('us
 
 Route::view('/verificarsesion', 'usuario.verificar_sesion')->name('usuario.verificar');
 
-
 Route::get('/logout', [AuthController::class, 'logout'])->name('logout');
 
 // ------------------- REPORTES -------------------
@@ -98,7 +96,7 @@ Route::view('/tareas/calificar', 'calificar.calificartarea')->name('tareas.calif
 
 // EXÁMENES
 Route::view('/examenes/crear', 'crear.crearexamen')->name('examenes.crear');
-Route::view('/examenes/editar', 'editar.editarexamen')->name('examenes.editar');
+// Route::view('/examenes/editar', 'editar.editarexamen')->name('examenes.editar'); // ❌ ya no se usa
 Route::view('/examenes/calificar', 'calificar.calificarexamen')->name('examenes.calificar');
 
 // CALIFICACIÓN GENERAL
@@ -122,7 +120,6 @@ Route::delete('/usuarios/{id}', [UsuarioController::class, 'eliminar'])->name('u
 
 // ------------------- RECUPERACIÓN DE CONTRASEÑA -------------------
 
-// Rutas añadidas: forgot/reset con PasswordResetController
 Route::get('/forgot-password', [PasswordResetController::class, 'showLinkRequestForm'])->name('password.request');
 Route::post('/forgot-password', [PasswordResetController::class, 'sendResetLinkEmail'])->name('password.email');
 
@@ -153,13 +150,14 @@ Route::get('/tareas/{tarea}/archivo/{archivoId}', [TareaController::class, 'arch
 Route::get('/tareas/{id}/editar', [Tarea1Controller::class, 'edit'])->name('tareas.editar');
 Route::put('/tareas/{id}', [Tarea1Controller::class, 'update'])->name('tareas.actualizar');
 
+// Eliminar tarea
+Route::delete('/tareas/{id}', [TareaController::class, 'destroy'])->name('tareas.destroy');
+
 // Calificar tarea (rutas RESTful para calificar)
 Route::get('/tareas/{tarea}/calificar', [TareaController::class, 'calificar'])->name('tareas.calificar');
 Route::post('/tareas/{tarea}/calificar', [TareaController::class, 'guardarCalificacion'])->name('tareas.calificar.guardar');
 
-
 // ------------------- EJERCICIOS -------------------
-
 
 Route::get('/ejercicios', [EjercicioController::class, 'index'])->name('ejercicios.index');
 
@@ -169,6 +167,9 @@ Route::post('/ejercicios', [EjercicioController::class, 'store'])->name('ejercic
 
 // Mostrar ejercicio
 Route::get('/ejercicios/{id}', [EjercicioController::class, 'show'])->name('ejercicios.show');
+
+// Ver / descargar archivo de ejercicio (NUEVA RUTA)
+Route::get('/ejercicios/{ejercicio}/archivo/{archivo}', [EjercicioController::class, 'archivo'])->name('ejercicios.archivo');
 
 // Editar / Actualizar
 Route::get('/ejercicios/{id}/editar', [EjercicioController::class, 'edit'])->name('ejercicios.editar');
@@ -183,8 +184,8 @@ Route::delete('/ejercicios/{ejercicio}/archivo/{archivo}', [EjercicioController:
 // Eliminar enlace individual
 Route::delete('/ejercicios/{ejercicio}/enlace/{enlace}', [EjercicioController::class, 'eliminarEnlace'])->name('ejercicios.enlace.eliminar');
 
-
 // ------------------- EXÁMENES (grupo, sin duplicados) -------------------
+
 Route::prefix('examenes')->group(function () {
     Route::get('/', [ExamenController::class,'index'])->name('examenes.index');
     Route::get('/crear', [ExamenController::class,'crear'])->name('examenes.crear');
@@ -196,14 +197,12 @@ Route::prefix('examenes')->group(function () {
 
     // ruta para ver/descargar archivo
     Route::get('/{examen}/archivo/{archivo}', [ExamenController::class,'file'])->name('examenes.archivo');
-}); // <- IMPORTANTE: cierre del group
+});
 
+// ------------------ REPORTES ------------------------
 
-
-// ------------------reportes ------------------------
 Route::get('/reports/users/excel', [ReportController::class, 'exportExcel'])->name('reports.users.excel');
 Route::get('/reports/users/pdf',   [ReportController::class, 'exportPdf'])->name('reports.users.pdf');
-
 
 // Ejercicios
 Route::get('/reports/ejercicios/excel', [ReportController::class, 'exportEjerciciosExcel'])->name('reports.ejercicios.excel');
@@ -228,38 +227,17 @@ Route::post('/logout', function () {
     return redirect('/login');
 })->name('logout');
 
-
-//------------------- salir automatico -----------------------------
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
-Route::get('tareas/calificar', [TareaController::class, 'calificar'])->name('tareas.calificar');
-Route::post('tareas/calificar/guardar', [TareaController::class, 'guardarCalificacion'])->name('tareas.calificar.guardar');
-Route::post('tareas/calificar/bulk', [TareaController::class, 'bulkActualizar'])->name('tareas.calificar.bulk');
+//------------------- salir automatico -----------------------------
 
 
-Route::get('/forgot-password', [PasswordResetController::class, 'showLinkRequestForm'])->name('password.request');
-Route::post('/forgot-password', [PasswordResetController::class, 'sendResetLinkEmail'])->name('password.email');
-
-Route::get('/reset-password', [PasswordResetController::class, 'showResetForm'])->name('password.reset');
-Route::post('/reset-password', [PasswordResetController::class, 'reset'])->name('password.update');
-
-Route::middleware(['auth'])->group(function () {
-    Route::get('/perfil', [ProfileController::class, 'edit'])->name('perfil.edit');
-    Route::put('/perfil', [ProfileController::class, 'update'])->name('perfil.update');
-});
-
-
-Route::resource('tareas', TareaController::class);
-
-Route::get('/backup', [BackupController::class, 'backup'])->name('backup.create');
-Route::post('/restore', [BackupController::class, 'restore'])->name('backup.restore');
-
-// ------------------- ENTREGAS / CALIFICACIÓN DE TAREAS -------------------
+// ------------------- CALIFICACIÓN DE TAREAS (ENTREGAS) -------------------
 
 // Mostrar todas las entregas de una tarea (lista para el docente)
 Route::get('/tareas/{tarea}/entregas', [TareaController::class, 'entregas'])
     ->name('tareas.entregas')
-    ->middleware(['auth']); // ajusta middleware/permiso según tu app
+    ->middleware(['auth']);
 
 // Ver una entrega individual (detalle)
 Route::get('/tareas/{tarea}/entrega/{entrega}', [TareaController::class, 'verEntrega'])
@@ -269,9 +247,45 @@ Route::get('/tareas/{tarea}/entrega/{entrega}', [TareaController::class, 'verEnt
 // Calificar / guardar calificación de una entrega (profesor)
 Route::post('/entregas/{entrega}/calificar', [TareaController::class, 'calificarEntrega'])
     ->name('entregas.calificar')
-    ->middleware(['auth']); // considera 'can:calificar' si usas Gates
+    ->middleware(['auth']);
 
 // (Opcional) actualizar calificaciones en lote — si lo necesitas
 Route::post('/entregas/calificar/bulk', [TareaController::class, 'bulkActualizar'])
     ->name('entregas.calificar.bulk')
     ->middleware(['auth']);
+
+
+// ------------------- ENTREGAS / CALIFICACIÓN DE EXÁMENES -------------------
+
+Route::middleware(['auth'])->group(function () {
+
+    // Lista de entregas por examen
+    Route::get('/examenes/{examen}/entregas', [EntregaExamenController::class, 'index'])
+        ->name('examenes.entregas');
+
+    // Ver / editar / calificar una entrega específica
+    Route::get('/examenes/{examen}/entregas/{entrega}/editar', [EntregaExamenController::class, 'edit'])
+        ->name('examenes.entregas.editar');
+
+    // Guardar cambios (respuesta editada + calificación)
+    Route::put('/examenes/entregas/{entrega}', [EntregaExamenController::class, 'update'])
+        ->name('examenes.entregas.update');
+});
+
+// LISTA NUEVA DE EXÁMENES (vista + lógica nueva) - TERMINA EN 1
+Route::get('/examenes1', [ExamenController::class, 'index1'])
+    ->name('examenes.index1');
+
+    Route::get('/respaldo/generar', [BackupController::class, 'backup'])
+    ->name('respaldo.generar');
+
+    // ------------------- RESPALDO -------------------
+Route::view('/respaldo', 'respaldo.respaldo')->name('respaldo');
+
+// Generar respaldo (descargar o crear archivo)
+Route::get('/backup/create', [BackupController::class, 'backup'])
+    ->name('backup.create');
+
+// Restaurar respaldo (subir .sql)
+Route::post('/backup/restore', [BackupController::class, 'restore'])
+    ->name('backup.restore');

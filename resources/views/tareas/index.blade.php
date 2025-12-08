@@ -36,8 +36,11 @@
       <i class="bi bi-journal-text"></i> SISTEMA ESCOLAR
     </a>
 
-    <div class="ms-auto d-flex gap-2">
-      <i class="bi bi-plus-circle-fill text-primary"></i> <span class="text-primary">Nueva tarea</span>
+    <div class="ms-auto d-flex gap-2 align-items-center">
+      <a href="{{ route('tareas.crear') }}" class="text-white text-decoration-none d-flex align-items-center">
+        <i class="bi bi-plus-circle-fill me-1"></i>
+        <span>Nueva tarea</span>
+      </a>
       <a href="{{ url('/index') }}" class="btn btn-outline-light btn-sm">
         <i class="bi bi-house"></i> Inicio
       </a>
@@ -53,7 +56,9 @@
     </div>
 
     <div>
-      <i class="bi bi-plus-lg me-1"></i> Crear tarea
+      <a href="{{ route('tareas.crear') }}" class="btn btn-azul">
+        <i class="bi bi-plus-lg me-1"></i> Crear tarea
+      </a>
     </div>
   </div>
 
@@ -61,8 +66,17 @@
     <div class="alert alert-success">{{ session('success') }}</div>
   @endif
 
+  @if($errors->any())
+    <div class="alert alert-danger">
+      {{ $errors->first() }}
+    </div>
+  @endif
+
   @if($tareas->count() === 0)
-    <div class="alert alert-info">No hay tareas. <a href="{{ route('tareas.create') }}" class="fw-bold">Crear una ahora</a></div>
+    <div class="alert alert-info">
+      No hay tareas.
+      <a href="{{ route('tareas.crear') }}" class="fw-bold">Crear una ahora</a>
+    </div>
   @endif
 
   <div class="row g-4">
@@ -72,27 +86,65 @@
           <div class="task-head d-flex justify-content-between align-items-center">
             <div>
               <div class="d-flex align-items-center gap-2">
-                <span class="chip">{{ DB::table('grupos')->where('id_grupo',$t->id_grupo)->value('nombre_grupo') ?? 'Sin grupo' }}</span>
+                <span class="chip">
+                  {{ DB::table('grupos')->where('id_grupo',$t->id_grupo)->value('nombre_grupo') ?? 'Sin grupo' }}
+                </span>
                 <h5 class="mb-0 ms-2">{{ $t->titulo }}</h5>
               </div>
-              <div class="small-muted mt-1">Creada: {{ $t->fecha_asignacion ? \Carbon\Carbon::parse($t->fecha_asignacion)->format('d/m/Y H:i') : '—' }}</div>
+              <div class="small-muted mt-1">
+                Creada:
+                {{ $t->fecha_asignacion
+                    ? \Carbon\Carbon::parse($t->fecha_asignacion)->format('d/m/Y H:i')
+                    : '—' }}
+              </div>
             </div>
 
             <div class="text-end">
               <div class="small-muted">Entrega</div>
-              <div class="fw-bold">{{ $t->fecha_entrega ? \Carbon\Carbon::parse($t->fecha_entrega)->format('d/m/Y - H:i') : '—' }}</div>
+              <div class="fw-bold">
+                {{ $t->fecha_entrega
+                    ? \Carbon\Carbon::parse($t->fecha_entrega)->format('d/m/Y - H:i')
+                    : '—' }}
+              </div>
 
-              <div class="mt-2 task-actions">
-                <!-- EDITAR: usamos URL basada en path /tareas/{id}/editar para compatibilidad -->
-                <a href="{{ url('/tareas/'.$t->id_tarea.'/editar') }}" class="btn btn-sm btn-outline-secondary me-1" title="Editar" data-bs-toggle="tooltip" data-bs-placement="top">
-                  <i class="bi bi-pencil"></i>
+              <div class="mt-2 task-actions d-flex justify-content-end gap-1">
+                <!-- CALIFICAR (ver entregas de la tarea) -->
+                <a href="{{ route('tareas.entregas', $t->id_tarea) }}"
+                   class="btn btn-sm btn-outline-success"
+                   title="Calificar entregas">
+                  <i class="bi bi-clipboard-check"></i>
                 </a>
 
+                <!-- EDITAR NORMAL (vista completa) -->
+                <a href="{{ url('/tareas/'.$t->id_tarea.'/editar') }}"
+                   class="btn btn-sm btn-outline-secondary"
+                   title="Editar">
+                  <i class="bi bi-pencil-square"></i>
+                </a>
+
+                <!-- EDICIÓN RÁPIDA (MODAL) -->
+                <button type="button"
+                        class="btn btn-sm btn-primary btn-edit-tarea"
+                        title="Edición rápida"
+                        data-action="{{ route('tareas.actualizar', $t->id_tarea) }}"
+                        data-titulo="{{ e($t->titulo) }}"
+                        data-descripcion="{{ e($t->descripcion) }}"
+                        data-fecha-entrega="{{ $t->fecha_entrega ? \Carbon\Carbon::parse($t->fecha_entrega)->format('Y-m-d\TH:i') : '' }}"
+                        data-id-usuario="{{ $t->id_usuario }}"
+                        data-id-grupo="{{ $t->id_grupo }}">
+                  <i class="bi bi-pencil"></i>
+                </button>
+
                 <!-- Eliminar -->
-                <form action="{{ route('tareas.destroy', $t->id_tarea) }}" method="POST" class="d-inline-block" onsubmit="return confirmDelete(event)">
+                <form action="{{ route('tareas.destroy', $t->id_tarea) }}"
+                      method="POST"
+                      class="d-inline-block"
+                      onsubmit="return confirmDelete(event)">
                   @csrf
                   @method('DELETE')
-                  <button type="submit" class="btn btn-sm btn-outline-danger" title="Eliminar" data-bs-toggle="tooltip" data-bs-placement="top">
+                  <button type="submit"
+                          class="btn btn-sm btn-outline-danger"
+                          title="Eliminar">
                     <i class="bi bi-trash"></i>
                   </button>
                 </form>
@@ -121,28 +173,48 @@
 
                     <div class="text-center">
                       @if($isImage)
-                        <a href="#" class="preview-file" data-type="image" data-url="{{ $urlPublic }}" data-name="{{ $a->nombre_archivo }}">
+                        <a href="#"
+                           class="preview-file"
+                           data-type="image"
+                           data-url="{{ $urlPublic }}"
+                           data-name="{{ $a->nombre_archivo }}">
                           <img src="{{ $urlPublic }}" alt="{{ $a->nombre_archivo }}" class="file-thumb">
                         </a>
-                        <div class="small-muted mt-1" style="max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ \Illuminate\Support\Str::limit($a->nombre_archivo,22) }}</div>
+                        <div class="small-muted mt-1"
+                             style="max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+                          {{ \Illuminate\Support\Str::limit($a->nombre_archivo,22) }}
+                        </div>
                       @elseif($isPdf)
-                        <a href="#" class="preview-file d-inline-block text-decoration-none" data-type="pdf" data-url="{{ $urlPublic }}" data-name="{{ $a->nombre_archivo }}">
+                        <a href="#"
+                           class="preview-file d-inline-block text-decoration-none"
+                           data-type="pdf"
+                           data-url="{{ $urlPublic }}"
+                           data-name="{{ $a->nombre_archivo }}">
                           <div class="file-thumb d-flex align-items-center justify-content-center bg-white">
                             <i class="bi bi-file-earmark-pdf fs-1 text-danger"></i>
                           </div>
                         </a>
-                        <div class="small-muted mt-1" style="max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ \Illuminate\Support\Str::limit($a->nombre_archivo,22) }}</div>
+                        <div class="small-muted mt-1"
+                             style="max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+                          {{ \Illuminate\Support\Str::limit($a->nombre_archivo,22) }}
+                        </div>
                       @else
                         <div class="file-thumb d-flex align-items-center justify-content-center bg-light">
                           <i class="bi bi-file-earmark-text fs-2 text-secondary"></i>
                         </div>
-                        <div class="small-muted mt-1" style="max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
-                          <a href="{{ route('tareas.archivo', [$t->id_tarea, $a->id_archivo]) }}" class="text-decoration-none">{{ \Illuminate\Support\Str::limit($a->nombre_archivo,24) }}</a>
+                        <div class="small-muted mt-1"
+                             style="max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+                          <a href="{{ route('tareas.archivo', [$t->id_tarea, $a->id_archivo]) }}"
+                             class="text-decoration-none">
+                            {{ \Illuminate\Support\Str::limit($a->nombre_archivo,24) }}
+                          </a>
                         </div>
                       @endif
 
                       <div class="mt-1 text-center">
-                        <a href="{{ route('tareas.archivo', [$t->id_tarea, $a->id_archivo]) }}" class="btn btn-sm btn-outline-primary mt-1" title="Abrir/Descargar">
+                        <a href="{{ route('tareas.archivo', [$t->id_tarea, $a->id_archivo]) }}"
+                           class="btn btn-sm btn-outline-primary mt-1"
+                           title="Abrir/Descargar">
                           <i class="bi bi-box-arrow-up-right"></i>
                         </a>
                       </div>
@@ -158,13 +230,22 @@
                 <strong>Enlaces</strong>
                 <div class="mt-2">
                   @php
-                    $enlaces = \DB::table('enlaces_recursos')->where('tipo_recurso','Tarea')->where('id_recurso', $t->id_tarea)->get();
+                    $enlaces = \DB::table('enlaces_recursos')
+                        ->where('tipo_recurso','Tarea')
+                        ->where('id_recurso', $t->id_tarea)
+                        ->get();
                   @endphp
 
                   @if($enlaces->count())
                     <ul class="mb-0">
                       @foreach($enlaces as $e)
-                        <li><a href="{{ $e->url }}" target="_blank" class="text-decoration-none"><i class="bi bi-link-45deg me-1"></i>{{ $e->titulo_enlace }}</a></li>
+                        <li>
+                          <a href="{{ $e->url }}"
+                             target="_blank"
+                             class="text-decoration-none">
+                            <i class="bi bi-link-45deg me-1"></i>{{ $e->titulo_enlace }}
+                          </a>
+                        </li>
                       @endforeach
                     </ul>
                   @else
@@ -175,7 +256,9 @@
             </div>
 
             <div class="mt-3 d-flex justify-content-between align-items-center">
-              <div class="small-muted">Creador: {{ \DB::table('usuarios')->where('id', $t->id_usuario)->value('nombre') ?? '—' }}</div>
+              <div class="small-muted">
+                Creador: {{ \DB::table('usuarios')->where('id', $t->id_usuario)->value('nombre') ?? '—' }}
+              </div>
               <div></div>
             </div>
           </div> <!-- card-body -->
@@ -203,9 +286,55 @@
         </div>
       </div>
       <div class="modal-footer">
-        <a id="previewDownload" class="btn btn-primary" href="#" target="_blank"><i class="bi bi-download"></i> Descargar</a>
+        <a id="previewDownload" class="btn btn-primary" href="#" target="_blank">
+          <i class="bi bi-download"></i> Descargar
+        </a>
         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL EDICIÓN RÁPIDA DE TAREA -->
+<div class="modal fade" id="editTareaModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content">
+      <form id="quickEditTareaForm" method="POST">
+        @csrf
+        @method('PUT')
+
+        <div class="modal-header">
+          <h5 class="modal-title">Editar tarea</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+
+        <div class="modal-body">
+          <input type="hidden" name="id_usuario" id="editIdUsuario">
+          <input type="hidden" name="id_grupo" id="editIdGrupo">
+
+          <div class="mb-3">
+            <label class="form-label">Título</label>
+            <input type="text" name="titulo" id="editTitulo" class="form-control" required>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">Descripción</label>
+            <textarea name="descripcion" id="editDescripcion" class="form-control" rows="4"></textarea>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">Fecha de entrega</label>
+            <input type="datetime-local" name="fecha_entrega" id="editFechaEntrega" class="form-control">
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="submit" class="btn btn-primary">
+            <i class="bi bi-save"></i> Guardar cambios
+          </button>
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+        </div>
+      </form>
     </div>
   </div>
 </div>
@@ -229,7 +358,7 @@
         const url = this.dataset.url;
         const name = this.dataset.name || 'archivo';
 
-        previewContainer.innerHTML = ''; // limpiar
+        previewContainer.innerHTML = '';
         previewTitle.textContent = name;
         previewDownload.href = url;
 
@@ -258,6 +387,37 @@
         }
 
         previewModal.show();
+      });
+    });
+
+    // EDICIÓN RÁPIDA DE TAREA
+    const editModalEl = document.getElementById('editTareaModal');
+    const editModal = new bootstrap.Modal(editModalEl);
+    const quickEditForm = document.getElementById('quickEditTareaForm');
+
+    const inputTitulo = document.getElementById('editTitulo');
+    const inputDescripcion = document.getElementById('editDescripcion');
+    const inputFechaEntrega = document.getElementById('editFechaEntrega');
+    const inputIdUsuario = document.getElementById('editIdUsuario');
+    const inputIdGrupo = document.getElementById('editIdGrupo');
+
+    document.querySelectorAll('.btn-edit-tarea').forEach(btn => {
+      btn.addEventListener('click', function(){
+        const action = this.dataset.action;
+        const titulo = this.dataset.titulo || '';
+        const descripcion = this.dataset.descripcion || '';
+        const fechaEntrega = this.dataset.fechaEntrega || '';
+        const idUsuario = this.dataset.idUsuario || '';
+        const idGrupo = this.dataset.idGrupo || '';
+
+        quickEditForm.action = action;
+        inputTitulo.value = titulo;
+        inputDescripcion.value = descripcion;
+        inputFechaEntrega.value = fechaEntrega;
+        inputIdUsuario.value = idUsuario;
+        inputIdGrupo.value = idGrupo;
+
+        editModal.show();
       });
     });
   });

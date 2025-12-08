@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Auth; 
 
 class ExamenController extends Controller
 {
@@ -19,10 +20,26 @@ class ExamenController extends Controller
         return view('examenes.index', compact('examenes'));
     }
 
+   public function index1()
+{
+    $examenes = \App\Models\Examen::with(['grupo', 'archivos', 'enlaces', 'profesor'])
+        ->orderBy('id_examen', 'desc')
+        ->paginate(10);
+
+    return view('examenes.index_nuevo1', compact('examenes'));
+}
+
+
     public function crear()
     {
-        $usuarios = \DB::table('usuarios')->get();
-        $grupos = \DB::table('grupos')->get();
+        // 🔹 SOLO PROFESORES (id_rol = 2) Y NO MOSTRAR AL USUARIO LOGUEADO
+        $usuarios = DB::table('usuarios')
+            ->where('id_rol', 2)                 // <- PROFESORES
+            ->where('id', '<>', Auth::id())      // <- excluir usuario autenticado
+            ->get();
+
+        $grupos = DB::table('grupos')->get();
+
         return view('examenes.crear', compact('usuarios','grupos'));
     }
 
@@ -33,7 +50,6 @@ class ExamenController extends Controller
             'descripcion' => 'nullable|string',
             'id_usuario' => 'required|integer',
             'id_grupo' => 'required|integer',
-            // permitimos recibir campos con nombres "fecha_asignacion" y "fecha_entrega"
             'fecha_asignacion' => 'nullable|date',
             'fecha_entrega' => 'nullable|date',
             'puntaje_maximo' => 'nullable|numeric',
@@ -45,7 +61,6 @@ class ExamenController extends Controller
 
         DB::beginTransaction();
         try {
-            // Convertir/normalizar fechas: mapeamos fecha_asignacion -> fecha_inicio, fecha_entrega -> fecha_fin
             $fechaInicio = $validated['fecha_asignacion'] ?? null;
             if ($fechaInicio) {
                 $fechaInicio = Carbon::parse($fechaInicio);
@@ -70,7 +85,6 @@ class ExamenController extends Controller
                 'estado' => 'Activo'
             ]);
 
-            // Guardar archivos
             if ($request->hasFile('archivos')) {
                 foreach ($request->file('archivos') as $file) {
                     $nombre = time() . '_' . Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME)) . '.' . $file->getClientOriginalExtension();
@@ -87,7 +101,6 @@ class ExamenController extends Controller
                 }
             }
 
-            // Guardar enlaces
             if ($request->filled('enlaces') && is_array($request->input('enlaces'))) {
                 foreach ($request->input('enlaces') as $enlace) {
                     if (!empty($enlace['url'])) {
@@ -121,8 +134,15 @@ class ExamenController extends Controller
     public function editar($id)
     {
         $examen = Examen::findOrFail($id);
-        $usuarios = \DB::table('usuarios')->get();
-        $grupos = \DB::table('grupos')->get();
+
+        // 🔹 MISMO FILTRO QUE EN crear()
+        $usuarios = DB::table('usuarios')
+            ->where('id_rol', 2)
+            ->where('id', '<>', Auth::id())
+            ->get();
+
+        $grupos = DB::table('grupos')->get();
+
         return view('examenes.editar', compact('examen','usuarios','grupos'));
     }
 
@@ -213,7 +233,9 @@ class ExamenController extends Controller
                 $a->delete();
             }
 
-            EnlaceRecurso::where('tipo_recurso','Examen')->where('id_recurso',$examen->id_examen)->delete();
+            EnlaceRecurso::where('tipo_recurso','Examen')
+                ->where('id_recurso',$examen->id_examen)
+                ->delete();
 
             $examen->delete();
 

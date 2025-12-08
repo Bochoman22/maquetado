@@ -35,6 +35,7 @@
 </head>
 <body>
   @include('partials.theme-toggle')
+
 <!-- Navbar -->
 <nav class="navbar navbar-expand-lg navbar-custom fixed-top shadow-sm">
   <div class="container">
@@ -99,6 +100,12 @@
     <div class="alert alert-success">{{ session('success') }}</div>
   @endif
 
+  @if($errors->any())
+    <div class="alert alert-danger">
+      {{ $errors->first() }}
+    </div>
+  @endif
+
   @if($ejercicios->count())
     <div class="row g-4">
       @foreach($ejercicios as $ej)
@@ -121,6 +128,44 @@
               <div class="text-end">
                 <div class="small-muted">Entrega</div>
                 <div class="fw-bold">{{ $ej->fecha_entrega ? \Carbon\Carbon::parse($ej->fecha_entrega)->format('d/m/Y - H:i') : '—' }}</div>
+
+                <div class="mt-2 d-flex justify-content-end gap-1">
+                  <!-- EDITAR (vista completa) -->
+                  <a href="{{ route('ejercicios.editar', $ej->id_ejercicio) }}"
+                     class="btn btn-sm btn-outline-secondary"
+                     title="Editar ejercicio">
+                    <i class="bi bi-pencil-square"></i>
+                  </a>
+
+                  <!-- EDICIÓN RÁPIDA (modal) -->
+                  <button type="button"
+                          class="btn btn-sm btn-primary btn-edit-ejercicio"
+                          title="Edición rápida"
+                          data-action="{{ route('ejercicios.actualizar', $ej->id_ejercicio) }}"
+                          data-titulo="{{ e($ej->titulo) }}"
+                          data-descripcion="{{ e($ej->descripcion) }}"
+                          data-fecha-asignacion="{{ $ej->fecha_asignacion ? \Carbon\Carbon::parse($ej->fecha_asignacion)->format('Y-m-d\TH:i') : '' }}"
+                          data-fecha-entrega="{{ $ej->fecha_entrega ? \Carbon\Carbon::parse($ej->fecha_entrega)->format('Y-m-d\TH:i') : '' }}"
+                          data-tipo="{{ e($ej->tipo ?? '') }}"
+                          data-id-usuario="{{ $ej->id_usuario }}"
+                          data-id-grupo="{{ $ej->id_grupo }}">
+                    <i class="bi bi-pencil"></i>
+                  </button>
+
+                  <!-- ELIMINAR -->
+                  <form action="{{ route('ejercicios.eliminar', $ej->id_ejercicio) }}"
+                        method="POST"
+                        class="d-inline-block"
+                        onsubmit="return confirm('¿Eliminar ejercicio?');">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit"
+                            class="btn btn-sm btn-outline-danger"
+                            title="Eliminar">
+                      <i class="bi bi-trash"></i>
+                    </button>
+                  </form>
+                </div>
               </div>
             </div>
 
@@ -140,9 +185,9 @@
 
                         @forelse($archivos as $a)
                           @php
-                            $isImage = Str::startsWith($a->tipo_archivo, 'image/');
-                            $isPdf = Str::contains($a->tipo_archivo, 'pdf');
-                            $urlPublic = \Illuminate\Support\Facades\Storage::disk('public')->url($a->ruta_archivo);
+                            $isImage = \Illuminate\Support\Str::startsWith($a->tipo_archivo, 'image/');
+                            $isPdf = \Illuminate\Support\Str::contains($a->tipo_archivo, 'pdf');
+                            $previewUrl = route('ejercicios.archivo', [$ej->id_ejercicio, $a->id_archivo]);
                           @endphp
 
                           <div class="text-center file-item">
@@ -159,33 +204,46 @@
                             </form>
 
                             @if($isImage)
-                              <a href="#" class="preview-file" data-type="image" data-url="{{ $urlPublic }}" data-name="{{ $a->nombre_archivo }}">
-                                <img src="{{ $urlPublic }}" alt="{{ $a->nombre_archivo }}" class="file-thumb">
+                              <a href="#"
+                                 class="preview-file"
+                                 data-type="image"
+                                 data-url="{{ $previewUrl }}"
+                                 data-name="{{ $a->nombre_archivo }}">
+                                <img src="{{ $previewUrl }}" alt="{{ $a->nombre_archivo }}" class="file-thumb">
                               </a>
-                              <div class="small-muted mt-1" style="max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ \Illuminate\Support\Str::limit($a->nombre_archivo,22) }}</div>
+                              <div class="small-muted mt-1" style="max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+                                {{ \Illuminate\Support\Str::limit($a->nombre_archivo,22) }}
+                              </div>
 
                             @elseif($isPdf)
-                              <a href="#" class="preview-file d-inline-block text-decoration-none" data-type="pdf" data-url="{{ $urlPublic }}" data-name="{{ $a->nombre_archivo }}">
+                              <a href="#"
+                                 class="preview-file d-inline-block text-decoration-none"
+                                 data-type="pdf"
+                                 data-url="{{ $previewUrl }}"
+                                 data-name="{{ $a->nombre_archivo }}">
                                 <div class="file-thumb d-flex align-items-center justify-content-center bg-white">
                                   <i class="bi bi-file-earmark-pdf fs-1 text-danger"></i>
                                 </div>
                               </a>
-                              <div class="small-muted mt-1" style="max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ \Illuminate\Support\Str::limit($a->nombre_archivo,22) }}</div>
+                              <div class="small-muted mt-1" style="max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+                                {{ \Illuminate\Support\Str::limit($a->nombre_archivo,22) }}
+                              </div>
 
                             @else
-                              <a href="{{ $urlPublic }}" target="_blank" class="text-decoration-none">
-                                <div class="file-thumb d-flex align-items-center justify-content-center bg-light">
-                                  <i class="bi bi-file-earmark-text fs-2 text-secondary"></i>
-                                </div>
-                              </a>
+                              <div class="file-thumb d-flex align-items-center justify-content-center bg-light">
+                                <i class="bi bi-file-earmark-text fs-2 text-secondary"></i>
+                              </div>
                               <div class="small-muted mt-1" style="max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
-                                <a href="{{ $urlPublic }}" target="_blank" class="text-decoration-none">{{ \Illuminate\Support\Str::limit($a->nombre_archivo,24) }}</a>
+                                <a href="{{ $previewUrl }}" target="_blank" class="text-decoration-none">
+                                  {{ \Illuminate\Support\Str::limit($a->nombre_archivo,24) }}
+                                </a>
                               </div>
                             @endif
 
-                            {{-- Acción: abrir/descargar --}}
                             <div class="mt-1 text-center">
-                              <a href="{{ $urlPublic }}" target="_blank" class="btn btn-sm btn-outline-primary mt-1" title="Abrir/Descargar">
+                              <a href="{{ $previewUrl }}" 
+                                 class="btn btn-sm btn-outline-primary mt-1" 
+                                 title="Abrir/Descargar" target="_blank">
                                 <i class="bi bi-box-arrow-up-right"></i>
                               </a>
                             </div>
@@ -243,21 +301,7 @@
                 </div>
 
                 <div class="text-end ms-3">
-                  <a href="{{ route('ejercicios.editar', $ej->id_ejercicio) }}" class="btn btn-sm btn-outline-primary mb-2">
-                    <i class="bi bi-pencil-square"></i> Editar
-                  </a>
-
-                  <form action="{{ route('ejercicios.eliminar', $ej->id_ejercicio) }}" method="POST" onsubmit="return confirm('¿Eliminar ejercicio?');" style="display:inline-block;">
-                    @csrf
-                    @method('DELETE')
-                    <button class="btn btn-sm btn-danger mb-2">
-                      <i class="bi bi-trash"></i> Eliminar
-                    </button>
-                  </form>
-
-                  <a href="{{ route('ejercicios.show', $ej->id_ejercicio) }}" class="btn btn-sm btn-outline-secondary d-block mt-2">
-                    <i class="bi bi-eye"></i> Ver
-                  </a>
+                  {{-- Aquí podrías agregar más acciones si quieres --}}
                 </div>
               </div>
             </div> <!-- card-body -->
@@ -273,7 +317,9 @@
     <div class="card">
       <div class="card-body text-center">
         <p class="mb-0 text-muted">No hay ejercicios aún. Crea uno nuevo.</p>
-        <a href="{{ route('ejercicios.crear') }}" class="btn btn-azul mt-2"><i class="bi bi-plus-lg me-1"></i> Crear ejercicio</a>
+        <a href="{{ route('ejercicios.crear') }}" class="btn btn-azul mt-2">
+          <i class="bi bi-plus-lg me-1"></i> Crear ejercicio
+        </a>
       </div>
     </div>
   @endif
@@ -293,9 +339,65 @@
         </div>
       </div>
       <div class="modal-footer">
-        <a id="previewDownload" class="btn btn-primary" href="#" target="_blank"><i class="bi bi-download"></i> Descargar</a>
+        <a id="previewDownload" class="btn btn-primary" href="#" target="_blank">
+          <i class="bi bi-download"></i> Descargar
+        </a>
         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL EDICIÓN RÁPIDA DE EJERCICIO -->
+<div class="modal fade" id="editEjercicioModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content">
+      <form id="quickEditEjercicioForm" method="POST">
+        @csrf
+        @method('PUT')
+
+        <div class="modal-header">
+          <h5 class="modal-title">Editar ejercicio</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+
+        <div class="modal-body">
+          <input type="hidden" name="id_usuario" id="editIdUsuario">
+          <input type="hidden" name="id_grupo" id="editIdGrupo">
+
+          <div class="mb-3">
+            <label class="form-label">Título</label>
+            <input type="text" name="titulo" id="editTitulo" class="form-control" required>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">Descripción</label>
+            <textarea name="descripcion" id="editDescripcion" class="form-control" rows="4"></textarea>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">Fecha de asignación</label>
+            <input type="datetime-local" name="fecha_asignacion" id="editFechaAsignacion" class="form-control">
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">Fecha de entrega</label>
+            <input type="datetime-local" name="fecha_entrega" id="editFechaEntrega" class="form-control">
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">Tipo</label>
+            <input type="text" name="tipo" id="editTipo" class="form-control">
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="submit" class="btn btn-primary">
+            <i class="bi bi-save"></i> Guardar cambios
+          </button>
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+        </div>
+      </form>
     </div>
   </div>
 </div>
@@ -304,6 +406,9 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script>
   document.addEventListener('DOMContentLoaded', function(){
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'))
+    tooltipTriggerList.map(function (el) { return new bootstrap.Tooltip(el) })
+
     const previewModal = new bootstrap.Modal(document.getElementById('previewModal'));
     const previewContainer = document.getElementById('previewContainer');
     const previewTitle = document.getElementById('previewTitle');
@@ -316,7 +421,7 @@
         const url = this.dataset.url;
         const name = this.dataset.name || 'archivo';
 
-        previewContainer.innerHTML = ''; // limpiar
+        previewContainer.innerHTML = '';
         previewTitle.textContent = name;
         previewDownload.href = url;
 
@@ -345,6 +450,43 @@
         }
 
         previewModal.show();
+      });
+    });
+
+    // === EDICIÓN RÁPIDA DE EJERCICIO ===
+    const editModalEl = document.getElementById('editEjercicioModal');
+    const editModal = new bootstrap.Modal(editModalEl);
+    const quickEditForm = document.getElementById('quickEditEjercicioForm');
+
+    const inputTitulo = document.getElementById('editTitulo');
+    const inputDescripcion = document.getElementById('editDescripcion');
+    const inputFechaAsignacion = document.getElementById('editFechaAsignacion');
+    const inputFechaEntrega = document.getElementById('editFechaEntrega');
+    const inputTipo = document.getElementById('editTipo');
+    const inputIdUsuario = document.getElementById('editIdUsuario');
+    const inputIdGrupo = document.getElementById('editIdGrupo');
+
+    document.querySelectorAll('.btn-edit-ejercicio').forEach(btn => {
+      btn.addEventListener('click', function(){
+        const action = this.dataset.action;
+        const titulo = this.dataset.titulo || '';
+        const descripcion = this.dataset.descripcion || '';
+        const fechaAsignacion = this.dataset.fechaAsignacion || '';
+        const fechaEntrega = this.dataset.fechaEntrega || '';
+        const tipo = this.dataset.tipo || '';
+        const idUsuario = this.dataset.idUsuario || '';
+        const idGrupo = this.dataset.idGrupo || '';
+
+        quickEditForm.action = action;
+        inputTitulo.value = titulo;
+        inputDescripcion.value = descripcion;
+        inputFechaAsignacion.value = fechaAsignacion;
+        inputFechaEntrega.value = fechaEntrega;
+        inputTipo.value = tipo;
+        inputIdUsuario.value = idUsuario;
+        inputIdGrupo.value = idGrupo;
+
+        editModal.show();
       });
     });
   });
